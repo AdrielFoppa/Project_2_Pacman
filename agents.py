@@ -192,11 +192,17 @@ def vector_to_matrix(belief, grid_size, valid_positions):
 
 
 def calculate_observation_probability(valid_positions,s, o, true_prob):
-    #TODO: Implement the sensor model P(O_t | X_t) for the ghost
+    '''
+    Look to a cell, if it is the same as the observated cell, the chances are 
+    equal to "true_prob"
+    '''
     #s = ghost state, o = observation
     #true_prob is the probability of the sensor yielding an accurate reading
-    #should return a single probability value of the sensor reading given the ghost's position    
-    pass
+    n = len(valid_positions) #number of valid positions
+    if o == s: #if the observation is the same as the true state 
+        return true_prob 
+    return (1-true_prob)/(n-1) #else return the prob of being a wrong cell
+    
 
 def bayesian_filter(observation, model):
     #TODO: Implement the Bayesian filter to update the belief vector.
