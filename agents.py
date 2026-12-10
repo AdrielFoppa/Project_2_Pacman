@@ -226,10 +226,29 @@ def pacmanHMM(game_state):
         model['belief'] = np.full(model['num_states'], 1.0/model['num_states']) #1D initial state distribution.
 
         #1.Define the Transition Matrix (T) - models the probability of moving from one state to any other state
-        
+        N = model['num_states']
+        valid_positions = game_state['valid_positions']
+        T = np.zeros((N, N)) #Size of the map
+        #loop that check the neighbours of each cell in the 4 directions and distribute the chances between them
+        for i in range(N): 
+            x, y = valid_positions[i]
+            neighbour = []
+            for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+                candidate = (x + dx, y + dy)
+                if candidate in valid_positions:
+                    neighbour.append(valid_positions.index(candidate))
+            for j in neighbour:
+                T[i][j] = 1 / len(neighbour)
+        model['T'] = T
+
         #2.Define the observation Matrix (E) - models the likelihood of sensor readings given the ghost's position
+        true_prob = game_state['pacman']['ghost_true_prob']
+        E = np.zeros((N, N))
+        for s in range(N):
+            for o in range(N):
+                E[s][o] = calculate_observation_probability(valid_positions, s, o, true_prob)
+        model['E'] = E
         
-            
         game_state['pacman']['model'] = model    
 
     #get the noisy ghost observation
