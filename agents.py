@@ -205,14 +205,17 @@ def calculate_observation_probability(valid_positions,s, o, true_prob):
     
 
 def bayesian_filter(observation, model):
-    #TODO: Implement the Bayesian filter to update the belief vector.
-    
+    belief = model['belief']
+    T = model['T']
+    E = model['E']
     #1. PREDICTION: Compute the belief using transition model
-
+    belief = belief @ T
     #2. UPDATE: Incorporate evidence using observation model
-    
+    belief = belief * E[:, observation]
     #3. NORMALIZATION: Ensure the belief map is a probability distribution
-    pass
+    belief = belief / belief.sum()
+
+    model['belief'] = belief
 
 def pacmanHMM(game_state):
     if game_state['pacman']['model'] is None:
