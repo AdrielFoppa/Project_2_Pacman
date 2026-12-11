@@ -8,7 +8,7 @@ pygame.init()
 
 # Constants
 WINDOW_WIDTH, WINDOW_HEIGHT = 600, 600
-FPS = 10
+FPS = 0 #10
 VISUALISE = True
 
 SCARED_GHOST_STEPS = 100 #steps
@@ -345,7 +345,7 @@ def main(pacman_policy, ghost_policies, frightened_ghost_policies, map_file = "o
     pygame.quit()
     return game_state['score']
     
-def set_pacman_direction(game_state,dir, observations, fname):
+def set_pacman_direction(game_state,dir):#), observations, fname):
     pacman = game_state['pacman']
     pacman_pos = (pacman['x'], pacman['y'])
     if dir in get_valid_directions(pacman_pos, game_state['grid'], game_state['grid_size']):
