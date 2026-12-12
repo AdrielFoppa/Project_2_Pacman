@@ -4,7 +4,7 @@ import actions as action
 
 memory = {'game': None, 'LP': 0, 'PC': 0, 'PS': 'R'}
 
-def v8(game_state): #same as v7 but with memory
+def old_version(game_state): #same as v7 but with memory
     '''
     0. A prioridade é ir atras das power pellets
         0.1. Se vir uma power pellet em um dos lados seguir em direcao a ela     
@@ -35,12 +35,16 @@ def v8(game_state): #same as v7 but with memory
     PS = Prefered Side                   (initial value = 'R')
     PC = score of the Previous Cycle     (initial value = 0)
     ST = Stuck                           (LP>=30)
+    SI  = Score Increased                (current score > PC)
     PSR = PS=R
     PSL = PS=L
 
     memory actions:
-    SL = Set PS to L
-    SR = Set PS to R
+    RLP = Reset LP        (LP = 0)
+    ILP = Increment LP    (LP = LP + 1)
+    UPC = Update PC       (PC = current score)
+    SL  = Set PS to L
+    SR  = Set PS to R
 
     actions:
     MF = move forward
@@ -49,6 +53,10 @@ def v8(game_state): #same as v7 but with memory
     R = Reverse
 
     System production:
+    M1 -  SI                    -> RLP
+    M2 - ¬SI                    -> ILP
+    M3 -  true                  -> UPC
+
     1 -  PPR, ¬EGR              -> TR
     2 -  PPL, ¬EGL              -> TL
     3 -  EG, ¬WR, ¬EGR          -> TR
@@ -57,8 +65,8 @@ def v8(game_state): #same as v7 but with memory
     6 -  P                      -> MF
     7 -  PR                     -> TR
     8 -  PL                     -> TL
-    9 -  ST, ¬WF, PSR, ¬EGR    -> TR, SL
-    10 - ST, ¬WF, PSL, ¬EGL    -> TL, SR
+    9 -  ST, ¬WR, PSR, ¬EGR    -> TR, SL
+    10 - ST, ¬WL, PSL, ¬EGL    -> TL, SR
     11 - ¬WF                    -> MF
     12 - ¬WR, ¬EGR              -> TR
     13 - ¬WL, ¬EGL              -> TL
@@ -102,10 +110,10 @@ def v8(game_state): #same as v7 but with memory
     elif(pacman_perceptions.pellet_ahead_in_direction(game_state, 'forward', 0)):
         action.move_forward(game_state)
     # 7 - PR -> TR
-    elif(pacman_perceptions.dot_ahead_in_direction(game_state, 'right', 5)):
+    elif(pacman_perceptions.dot_ahead_in_direction(game_state, 'right', 5) and pacman_perceptions.ghost_prob_ahead_in_direction(game_state, 'right', 5)):
         action.turn_right(game_state)
     # 8 - PL -> TL
-    elif(pacman_perceptions.dot_ahead_in_direction(game_state, 'left', 5)):
+    elif(pacman_perceptions.dot_ahead_in_direction(game_state, 'left', 5) and pacman_perceptions.ghost_prob_ahead_in_direction(game_state, 'left', 5)):
         action.turn_left(game_state)
     # 9 - ST, ¬WF, PSR, ¬EGR -> TR, SL
     elif stuck and PSR and not pacman_perceptions.wall_right(game_state) and not pacman_perceptions.ghost_prob_ahead_in_direction(game_state, 'right', 5):
@@ -127,3 +135,98 @@ def v8(game_state): #same as v7 but with memory
     # 14 - else -> R
     else:
         action.reverse(game_state)
+
+
+
+memory3 = {'game': None, 'N': 0}
+
+def counter_full():
+    return memory3['N'] == 7        # True ou False
+
+def reset_counter():
+    memory3['N'] = 0
+
+def increment_counter():
+    memory3['N'] = min(memory3['N'] + 1, 7)
+
+def v1(game_state):
+    '''    
+    Perceptions:
+    EG -> Enemy Ghost
+    PL -> Pellet Left
+    P -> Pellet/Power Pellet ahead
+    PR -> Pellet Right
+    WF -> Wall Forward
+    WL -> Wall Left
+    WR -> Wall Right
+    N -> Counter
+
+    Actions:
+    R -> Reverse
+    TL -> Turn Left
+    TR -> Turn Right
+    MF -> Move Forward
+    Z -> Restart counter
+    I -> Increment Counter
+
+    System Production:
+    1  - EG                  -> R
+    2  - PL                  -> TL, Z
+    3  - P                   -> MF, Z
+    4  - PR                  -> TR, Z
+    5  - N, ¬WR            -> TR, Z
+    6  - N, ¬WL            -> TL, Z
+    7  - ¬WF, ¬WL, ¬WR       -> TL, I
+    8  - ¬WF                 -> MF, I
+    9  - ¬WR                 -> TR, I
+    10 - ¬WL                 -> TL, I
+    11 - else                -> R,  I
+    '''
+    # jogo novo: zera a memória
+    if memory3['game'] is not game_state:
+        memory3['game'] = game_state
+        reset_counter()
+
+    # 1 - EG -> R
+    if pacman_perceptions.ghost_prob_ahead_in_direction(game_state, 'forward', 5, 0.5):
+        action.reverse(game_state)
+    # 2 - PL -> TL, RN
+    elif pacman_perceptions.pellet_ahead_in_direction(game_state, 'left', 5):
+        action.turn_left(game_state)
+        reset_counter()
+    # 3 - P -> MF, RN
+    elif pacman_perceptions.pellet_ahead_in_direction(game_state, 'forward', 0):
+        action.move_forward(game_state)
+        reset_counter()
+    # 4 - PR -> TR, RN
+    elif pacman_perceptions.pellet_ahead_in_direction(game_state, 'right', 5):
+        action.turn_right(game_state)
+        reset_counter()
+    # 5 - N7, ¬WR -> TR, RN
+    elif counter_full() and not pacman_perceptions.wall_right(game_state):
+        action.turn_right(game_state)
+        reset_counter()
+    # 6 - N7, ¬WL -> TL, RN
+    elif counter_full() and not pacman_perceptions.wall_left(game_state):
+        action.turn_left(game_state)
+        reset_counter()
+    # 7 - ¬WF, ¬WL, ¬WR -> TL, IN
+    elif not pacman_perceptions.wall_ahead(game_state) and not pacman_perceptions.wall_left(game_state) and not pacman_perceptions.wall_right(game_state):
+        action.turn_left(game_state)
+        increment_counter()
+    # 8 - ¬WF -> MF, IN
+    elif not pacman_perceptions.wall_ahead(game_state):
+        action.move_forward(game_state)
+        increment_counter()
+    # 9 - ¬WR -> TR, IN
+    elif not pacman_perceptions.wall_right(game_state):
+        action.turn_right(game_state)
+        increment_counter()
+    # 10 - ¬WL -> TL, IN
+    elif not pacman_perceptions.wall_left(game_state):
+        action.turn_left(game_state)
+        increment_counter()
+    # 11 - else -> R, IN
+    else:
+        action.reverse(game_state)
+        increment_counter()
