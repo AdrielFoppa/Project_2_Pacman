@@ -263,7 +263,7 @@ def pacmanHMM(game_state):
     #TODO: Use the updated belief in a reactive agent to move Pac-Man
     #replace this line by your own implementation    
     #random_walk(game_state['pacman'], game_state)
-    versions.v1(game_state)
+    versions.v2(game_state)
             
             
 

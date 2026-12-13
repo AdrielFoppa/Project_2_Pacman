@@ -186,6 +186,107 @@ def v1(game_state):
     if memory3['game'] is not game_state:
         memory3['game'] = game_state
         reset_counter()
+        
+
+    # 1 - EG -> R
+    if pacman_perceptions.ghost_prob_ahead_in_direction(game_state, 'forward', 5, 0.5):
+        action.reverse(game_state)
+    # 2 - PL -> TL, RN
+    elif pacman_perceptions.pellet_ahead_in_direction(game_state, 'left', 5):
+        action.turn_left(game_state)
+        reset_counter()
+    # 3 - P -> MF, RN
+    elif pacman_perceptions.pellet_ahead_in_direction(game_state, 'forward', 0):
+        action.move_forward(game_state)
+        reset_counter()
+    # 4 - PR -> TR, RN
+    elif pacman_perceptions.pellet_ahead_in_direction(game_state, 'right', 5):
+        action.turn_right(game_state)
+        reset_counter()
+    # 5 - N7, ¬WR -> TR, RN
+    elif counter_full() and not pacman_perceptions.wall_right(game_state):
+        action.turn_right(game_state)
+        reset_counter()
+    # 6 - N7, ¬WL -> TL, RN
+    elif counter_full() and not pacman_perceptions.wall_left(game_state):
+        action.turn_left(game_state)
+        reset_counter()
+    # 7 - ¬WF, ¬WL, ¬WR -> TL, IN
+    elif not pacman_perceptions.wall_ahead(game_state) and not pacman_perceptions.wall_left(game_state) and not pacman_perceptions.wall_right(game_state):
+        action.turn_left(game_state)
+        increment_counter()
+    # 8 - ¬WF -> MF, IN
+    elif not pacman_perceptions.wall_ahead(game_state):
+        action.move_forward(game_state)
+        increment_counter()
+    # 9 - ¬WR -> TR, IN
+    elif not pacman_perceptions.wall_right(game_state):
+        action.turn_right(game_state)
+        increment_counter()
+    # 10 - ¬WL -> TL, IN
+    elif not pacman_perceptions.wall_left(game_state):
+        action.turn_left(game_state)
+        increment_counter()
+    # 11 - else -> R, IN
+    else:
+        action.reverse(game_state)
+        increment_counter()
+
+def v2(game_state):
+    '''
+    Perceptions:
+        EG   Enemy ghost likely ahead: belief in the next 5 cells ahead > 0.5
+        GE   Ghost eaten: score rose by 10 or more since the previous step (current score - S) % 4
+        P    Pellet or power pellet ahead, up to the next wall
+        PL   Pellet or power pellet to the left, up to 5 cells
+        PR   Pellet or power pellet to the right, up to 5 cells
+        WF   Wall immediately ahead
+        WL   Wall immediately to the left
+        WR   Wall immediately to the right
+
+    Memory (initially 0):
+        N    3-bit counter of consecutive steps with no pellet in sight
+        S    2 bits: score of the previous step, % 4
+        N7   True when N has reached its maximum (7)
+
+    Actions:
+        MF   Move forward
+        TL   Turn left
+        TR   Turn right
+        R    Reverse
+        RN   Reset N
+        IN   Increment N (stops at 7)
+        SS   Save score: S = current score % 4
+        RB   Reset belief: move it to the ghost's start cell and its neighbours
+
+    Memory rules (both are checked on every step, in this order):
+        M1   GE                  -> RB
+        M2   true                -> SS
+
+    Movement rules:
+         1   EG                  -> R
+         2   PL                  -> TL, RN
+         3   P                   -> MF, RN
+         4   PR                  -> TR, RN
+         5   N7, ¬WR             -> TR, RN
+         6   N7, ¬WL             -> TL, RN
+         7   ¬WF, ¬WL, ¬WR       -> TL, IN
+         8   ¬WF                 -> MF, IN
+         9   ¬WR                 -> TR, IN
+        10   ¬WL                 -> TL, IN
+        11   else                -> R,  IN
+    '''
+    # New Game restart the memory
+    if memory3['game'] is not game_state:
+       memory3['game'] = game_state
+       reset_counter()
+       memory3['S'] = 0
+
+    # M1 - GE -> RB
+    if pacman_perceptions.ghost_was_eaten(game_state, memory3['S']):
+       action.reset_belief(game_state)
+    # M2 - true -> S
+    memory3['S'] = 2 * pacman_perceptions.score_bit1(game_state) + pacman_perceptions.score_bit0(game_state)
 
     # 1 - EG -> R
     if pacman_perceptions.ghost_prob_ahead_in_direction(game_state, 'forward', 5, 0.5):
