@@ -8,7 +8,7 @@ pygame.init()
 
 # Constants
 WINDOW_WIDTH, WINDOW_HEIGHT = 600, 600
-FPS = 0
+FPS = 0 #10
 VISUALISE = True
 
 SCARED_GHOST_STEPS = 100 #steps
@@ -265,7 +265,7 @@ def check_collisions(pacman, ghosts, game_state):
                     
 
 # Main function
-def main(pacman_policy, ghost_policies, frightened_ghost_policies, map_file = "originalClassic.txt", ghost_true_prob = 0.7):
+def main(pacman_policy, ghost_policies, frightened_ghost_policies, map_file = "originalClassic.txt", ghost_true_prob = 0.7, max_steps_without_score = 400):
     map_data, grid_size = load_map_from_file(map_file)
     grid = [list(row) for row in map_data]
     cell_size = WINDOW_WIDTH // (grid_size[0])
@@ -302,6 +302,9 @@ def main(pacman_policy, ghost_policies, frightened_ghost_policies, map_file = "o
         if grid[y][x] != WALL:
             game_state['valid_positions'].append((x,y))
     
+    steps_without_score = 0
+    last_score = 0
+    looped = False
 
     while game_state['running']:
         if not PACMAN_CONTINUOUS_MOTION:
@@ -329,6 +332,15 @@ def main(pacman_policy, ghost_policies, frightened_ghost_policies, map_file = "o
         check_collisions(pacman, ghosts, game_state)
             
         update_world(game_state)
+        if game_state['score'] > last_score:      # pontuou: zera o cronômetro
+            last_score = game_state['score']
+            steps_without_score = 0
+        else:                                     # não pontuou: mais um passo
+            steps_without_score += 1
+
+        if game_state['running'] and steps_without_score >= max_steps_without_score:
+            game_state['running'] = False         # faz o while terminar
+            looped = True
         screen.fill(BLACK)
         if VISUALISE:
             if pacman['model'] and 'belief' in pacman['model']:
@@ -340,6 +352,8 @@ def main(pacman_policy, ghost_policies, frightened_ghost_policies, map_file = "o
 
     if game_state['won']:
         print("You won! Score:", game_state['score'])        
+    elif looped:
+        print("Loop Detected:", game_state['score']) 
     else:
         print("Game Over! Score:", game_state['score'])
     pygame.quit()
