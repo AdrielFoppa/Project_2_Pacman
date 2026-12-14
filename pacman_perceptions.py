@@ -276,3 +276,12 @@ def ghost_prob_ahead_in_direction(game_state, direction, range=1, threshold=0.5)
     for cell in cells:
         probability += ghost_position_probability(game_state, cell[0], cell[1])
     return probability > threshold
+
+def score_bit0(game_state):
+    return game_state['score'] % 2 == 1
+
+def score_bit1(game_state):
+    return game_state['score'] % 4 >= 2
+
+def ghost_was_eaten(game_state, saved):
+    return (game_state['score'] - saved) % 4 >= 2
