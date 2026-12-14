@@ -8,7 +8,7 @@ pygame.init()
 
 # Constants
 WINDOW_WIDTH, WINDOW_HEIGHT = 600, 600
-FPS = 0 #10
+FPS = 10 #10
 VISUALISE = True
 
 SCARED_GHOST_STEPS = 100 #steps
@@ -265,7 +265,7 @@ def check_collisions(pacman, ghosts, game_state):
                     
 
 # Main function
-def main(pacman_policy, ghost_policies, frightened_ghost_policies, map_file = "originalClassic.txt", ghost_true_prob = 0.7, max_steps_without_score = 400):
+def main(pacman_policy, ghost_policies, frightened_ghost_policies, map_file = "originalClassic.txt", ghost_true_prob = 0.7, max_steps_without_score = 400, dont_fail_prob = 1.0):
     map_data, grid_size = load_map_from_file(map_file)
     grid = [list(row) for row in map_data]
     cell_size = WINDOW_WIDTH // (grid_size[0])
@@ -277,7 +277,7 @@ def main(pacman_policy, ghost_policies, frightened_ghost_policies, map_file = "o
 
 
     # Locate Pac-Man's starting position
-    pacman = {'x':1, 'y':1, 'previous_direction': None, 'direction' : None , 'next_direction' : None, 'image':None, 'model':None, 'ghost_true_prob':ghost_true_prob}  # Default position if not found in map
+    pacman = {'x':1, 'y':1, 'previous_direction': None, 'direction' : None , 'next_direction' : None, 'image':None, 'model':None, 'ghost_true_prob':ghost_true_prob, 'dont_fail_prob':dont_fail_prob}  # Default position if not found in map
     ghosts = []
     ghost_names = ['Blinky', 'Pinky', 'Inky', 'Clyde']
     for y in range(grid_size[1]):
@@ -351,13 +351,14 @@ def main(pacman_policy, ghost_policies, frightened_ghost_policies, map_file = "o
         clock.tick(FPS)
 
     if game_state['won']:
-        print("You won! Score:", game_state['score'])        
+        result = 'won'
     elif looped:
-        print("Loop Detected:", game_state['score']) 
+        result = 'loop'
     else:
-        print("Game Over! Score:", game_state['score'])
+        result = 'lost'
+    print(result, "- Score:", game_state['score'])
     pygame.quit()
-    return game_state['score']
+    return game_state['score'], result
     
 def set_pacman_direction(game_state,dir):#), observations, fname):
     pacman = game_state['pacman']

@@ -263,7 +263,8 @@ def pacmanHMM(game_state):
 
     #get the noisy ghost observation
     #obs = pacman_perceptions.noisy_ghost_position_sensor(game_state, 0, game_state['pacman']['ghost_true_prob'])
-    obs = pacman_perceptions.noisy_ghost_position_sensor_v2(game_state, 0, game_state['pacman']['ghost_true_prob'], 0.8)
+    obs = pacman_perceptions.noisy_ghost_position_sensor_v2(game_state, 0, game_state['pacman']['ghost_true_prob'], game_state['pacman']['dont_fail_prob'])
+
 
     if obs is None:
         prediction(game_state['pacman']['model']) #if no observation, just predict the next belief state
