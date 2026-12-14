@@ -113,6 +113,19 @@ def noisy_ghost_position_sensor(game_state, ind_ghost, prob):
         candidates.remove((game_state['ghosts'][ind_ghost]['x'], game_state['ghosts'][ind_ghost]['y']))
         return random.choice(candidates)
 
+
+def noisy_ghost_position_sensor_v2(game_state, ind_ghost, prob, work_prob = 0.8):
+    #the sensor returns the accurate position of the ghost with probability prob
+    #and a random valid position otherwise (excludes cells with walls and the ghost's current position)
+    if random.random()<work_prob:
+        if random.random()<prob:
+            return (game_state['ghosts'][ind_ghost]['x'], game_state['ghosts'][ind_ghost]['y'])
+        else:
+            candidates = game_state['valid_positions'][:]
+            candidates.remove((game_state['ghosts'][ind_ghost]['x'], game_state['ghosts'][ind_ghost]['y']))
+            return random.choice(candidates)
+    return None
+
 #copiado do projeto 1
 
 import game_engine
@@ -276,6 +289,7 @@ def ghost_prob_ahead_in_direction(game_state, direction, range=1, threshold=0.5)
     for cell in cells:
         probability += ghost_position_probability(game_state, cell[0], cell[1])
     return probability > threshold
+
 
 def score_bit0(game_state):
     return game_state['score'] % 2 == 1

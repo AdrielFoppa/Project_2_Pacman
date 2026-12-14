@@ -217,6 +217,13 @@ def bayesian_filter(observation, model):
 
     model['belief'] = belief
 
+def prediction(model):
+    belief = model['belief']
+    T = model['T']
+    #1. PREDICTION: Compute the belief using transition model
+    belief = belief @ T
+    model['belief'] = belief
+
 def pacmanHMM(game_state):
     if game_state['pacman']['model'] is None:
         model = {}
@@ -255,10 +262,15 @@ def pacmanHMM(game_state):
         game_state['pacman']['model'] = model    
 
     #get the noisy ghost observation
-    observation = game_state['valid_positions'].index(pacman_perceptions.noisy_ghost_position_sensor(game_state, 0, game_state['pacman']['ghost_true_prob']))
+    #obs = pacman_perceptions.noisy_ghost_position_sensor(game_state, 0, game_state['pacman']['ghost_true_prob'])
+    obs = pacman_perceptions.noisy_ghost_position_sensor_v2(game_state, 0, game_state['pacman']['ghost_true_prob'], 0.8)
 
-    #apply the bayesian filter to update the belief
-    bayesian_filter(observation, game_state['pacman']['model'])
+    if obs is None:
+        prediction(game_state['pacman']['model']) #if no observation, just predict the next belief state
+    else:
+        observation = game_state['valid_positions'].index(obs)
+        #apply the bayesian filter to update the belief
+        bayesian_filter(observation, game_state['pacman']['model'])
     #game_state['ghosts'][0]['alive'] = False
     #TODO: Use the updated belief in a reactive agent to move Pac-Man
     #replace this line by your own implementation    

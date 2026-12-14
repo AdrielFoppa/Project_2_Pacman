@@ -8,7 +8,7 @@ pygame.init()
 
 # Constants
 WINDOW_WIDTH, WINDOW_HEIGHT = 600, 600
-FPS = 0 #10
+FPS = 0
 VISUALISE = True
 
 SCARED_GHOST_STEPS = 100 #steps
